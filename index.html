@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>地理原理溯源 · 每一条原理背后，都有一场跨越千年的争论</title>
+  <meta name="description" content="高中自然地理十二条核心原理的发现故事、演变脉络、最新科学进展与现实应用。">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- ============ 顶栏 ============ -->
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="返回顶部">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.4">
+          <circle cx="16" cy="16" r="13"/>
+          <ellipse cx="16" cy="16" rx="13" ry="5.2"/>
+          <ellipse cx="16" cy="16" rx="5.2" ry="13"/>
+          <path d="M4 11h24M4 21h24"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>地理原理溯源</strong>
+        <em>TRACING THE PRINCIPLES</em>
+      </span>
+    </a>
+
+    <nav class="topnav" aria-label="主导航">
+      <a href="#cinema">放映厅</a>
+      <a href="#library">原理目录</a>
+      <a href="#method">怎么读</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="切换深浅色">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="12" cy="12" r="4.2"/>
+          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/>
+        </svg>
+        <span id="themeLabel">暗色</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- 阅读进度 -->
+  <div class="read-progress" id="readProgress" aria-hidden="true"></div>
+
+  <main id="top">
+
+    <!-- ============ 首屏 ============ -->
+    <section class="hero">
+      <div class="hero-map" aria-hidden="true">
+        <svg viewBox="0 0 560 560" fill="none">
+          <defs>
+            <radialGradient id="globeGlow" cx="38%" cy="32%" r="75%">
+              <stop offset="0%" stop-color="currentColor" stop-opacity=".10"/>
+              <stop offset="100%" stop-color="currentColor" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="300" cy="290" r="212" fill="url(#globeGlow)"/>
+          <g stroke="currentColor" stroke-opacity=".26" stroke-width="1">
+            <circle cx="300" cy="290" r="212"/>
+            <circle cx="300" cy="290" r="170"/>
+            <circle cx="300" cy="290" r="120"/>
+            <circle cx="300" cy="290" r="64"/>
+            <ellipse cx="300" cy="290" rx="212" ry="74"/>
+            <ellipse cx="300" cy="290" rx="212" ry="150"/>
+            <ellipse cx="300" cy="290" rx="150" ry="212"/>
+            <ellipse cx="300" cy="290" rx="74" ry="212"/>
+            <path d="M88 290h424M300 78v424"/>
+            <path d="M300 290 L466 168" stroke-dasharray="4 6"/>
+            <path d="M300 290 L140 214" stroke-dasharray="4 6"/>
+          </g>
+          <g fill="currentColor" fill-opacity=".55">
+            <circle cx="300" cy="290" r="3.4"/>
+            <circle cx="466" cy="168" r="2.6"/>
+            <circle cx="140" cy="214" r="2.6"/>
+          </g>
+          <g stroke="currentColor" stroke-opacity=".16" stroke-width="1">
+            <path d="M20 470c60-24 96-14 140-40s70-8 120-30"/>
+            <path d="M10 500c70-26 110-12 160-40s90-4 140-28"/>
+            <path d="M30 530c70-24 104-10 150-36s84-10 130-32"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="hero-inner">
+        <p class="hero-kicker">FIELD NOTES · 自然地理学十二讲</p>
+        <h1 class="hero-title">地理原理<br><span>溯源</span></h1>
+        <p class="hero-lead">
+          每一条写在课本上的原理，都始于一次好奇、一场争论，和几代人的修正。<br>
+          这里讲的不是「结论」，而是结论<strong>怎么来的</strong>——以及它今天还在怎样被改写。
+        </p>
+
+        <div class="hero-stats" id="heroStats">
+          <div class="stat"><b data-stat="count">12</b><span>条核心原理</span></div>
+          <div class="stat"><b data-stat="span">2300</b><span>年时间跨度</span></div>
+          <div class="stat"><b data-stat="people">60</b><span>位关键人物</span></div>
+          <div class="stat"><b data-stat="nodes">70</b><span>个历史节点</span></div>
+        </div>
+
+        <div class="hero-actions">
+          <a class="btn btn-solid" href="#cinema"><span aria-hidden="true">▶</span> 先看一场漫画</a>
+          <a class="btn btn-ghost" href="#library">开始溯源 <span aria-hidden="true">↓</span></a>
+          <a class="btn btn-ghost" href="#method">阅读方法</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 阅读方法 ============ -->
+    <section class="method" id="method">
+      <div class="section-head">
+        <span class="section-no">凡例</span>
+        <h2>每一条原理，都按四层来读</h2>
+        <p class="section-desc">从「谁发现的」到「今天有什么用」，四层递进，最后回到你自己的判断。</p>
+        <p class="section-note">每一篇开头还有一场 <b>6 格动态漫画</b>——跟着小满与阿基穿越到发现的现场，先看故事，再读原理。</p>
+      </div>
+      <ol class="method-grid">
+        <li class="method-card">
+          <span class="method-no">壹</span>
+          <h3>发现的故事</h3>
+          <p>把原理还原成一次具体的事件：谁在什么时候、面对什么疑问、用什么方法得到了它。时间线会告诉你，答案往往不是一次到位的。</p>
+        </li>
+        <li class="method-card">
+          <span class="method-no">贰</span>
+          <h3>原理的演变</h3>
+          <p>从假说到理论，中间隔着证据、修正与争论。看清每一步「被推翻的是什么」，才算真正理解这条原理的边界。</p>
+        </li>
+        <li class="method-card">
+          <span class="method-no">叁</span>
+          <h3>最新科学发现</h3>
+          <p>原理没有停在课本里。卫星、钻探、地震波、基因测序正在给它补上新证据——有的证实，有的提出新问题。</p>
+        </li>
+        <li class="method-card">
+          <span class="method-no">肆</span>
+          <h3>意义与应用</h3>
+          <p>从解释世界到改造世界：工程、农业、防灾、规划、双碳。每条原理最后都要回答一个问题——它与你有什么关系。</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============ 漫画放映厅 ============ -->
+    <section class="cinema" id="cinema">
+      <div class="section-head">
+        <span class="section-no">漫画放映厅</span>
+        <h2>十二话 · 发现的故事</h2>
+        <p class="section-desc">跟着主角小满与猫阿基，穿越回每条原理被发现的现场：有场景、有争论、有对白，也有笑点。每一话 6 格，逐格点亮。点任意一张即可开看。</p>
+      </div>
+      <div class="cinema-grid" id="cinemaGrid"></div>
+    </section>
+
+    <!-- ============ 原理目录 ============ -->
+    <section class="library" id="library">
+      <div class="section-head">
+        <span class="section-no">目录</span>
+        <h2>十二条自然地理原理</h2>
+        <p class="section-desc">按圈层筛选，或直接搜索人物、年份、关键词。</p>
+      </div>
+
+      <div class="controls">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>
+          </svg>
+          <input id="searchInput" type="search" placeholder="搜索原理、人物或关键词，如「傅科」「洋流」「1.55」" autocomplete="off" aria-label="搜索原理">
+          <button id="searchClear" type="button" aria-label="清空搜索" hidden>×</button>
+        </div>
+        <div class="chips" id="chips" role="tablist" aria-label="按圈层筛选"></div>
+      </div>
+
+      <div class="grid" id="grid" aria-live="polite"></div>
+      <p class="empty" id="empty" hidden>没有找到相关原理，换个关键词试试。</p>
+    </section>
+
+  </main>
+
+  <!-- ============ 页脚 ============ -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <strong>地理原理溯源</strong>
+        <p>为高中地理课堂与自主学习整理。内容依据科学史文献、期刊论文与权威机构报告编写；「最新科学」部分标注了来源与年份，便于进一步查证。</p>
+      </div>
+      <div class="footer-meta">
+        <span>12 条原理 · 12 话动态漫画 · 72 格分镜</span>
+        <span>数据更新至 2025 年</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============ 原理剧场（全屏动态漫画页） ============ -->
+  <div class="theater" id="theater" hidden role="dialog" aria-modal="true" aria-label="动态漫画剧场">
+    <div class="theater-frame">
+      <header class="th-bar">
+        <button class="th-exit" id="thExit" type="button"><span aria-hidden="true">←</span> 退出漫画</button>
+        <div class="th-crumb" id="thCrumb"></div>
+        <div class="th-count"><b id="thCur">1</b><i>/</i><span id="thTotal">6</span></div>
+      </header>
+
+      <div class="th-screen" id="thScreen">
+        <div class="cm-page-head">
+          <h3 id="thPageTitle"></h3>
+          <span id="thPageSub"></span>
+        </div>
+        <div class="th-stage cm-grid" id="thStage"></div>
+        <div class="th-end" id="thEnd" hidden>
+          <span class="th-end-kicker">本 话 完</span>
+          <h3 id="thEndTitle"></h3>
+          <p id="thEndSub"></p>
+          <blockquote class="th-end-quote"><span id="thEndQuote"></span><cite id="thEndBy"></cite></blockquote>
+          <div class="th-end-actions">
+            <button type="button" id="thEndReplay" class="th-btn th-btn-solid">↻ 再看一遍</button>
+            <button type="button" id="thEndRead" class="th-btn">读全文</button>
+            <button type="button" id="thEndNext" class="th-btn">下一话 →</button>
+          </div>
+        </div>
+        <div class="th-progress"><i id="thProgress"></i></div>
+      </div>
+
+      <footer class="th-controls">
+        <button type="button" id="thPrev">← 上一格</button>
+        <button type="button" id="thPlay" class="th-play">暂停</button>
+        <button type="button" id="thNext">下一格 →</button>
+        <div class="th-dots" id="thDots" aria-label="格次"></div>
+        <button type="button" id="thReplay" class="th-ghost">↻ 重播本格</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ============ 详情视图 ============ -->
+  <div class="detail" id="detail" hidden role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="detail-topbar">
+      <button class="detail-back" id="detailBack" type="button">
+        <span aria-hidden="true">←</span> 返回目录
+      </button>
+      <div class="detail-crumb" id="detailCrumb"></div>
+      <div class="detail-nav">
+        <button id="prevBtn" type="button" aria-label="上一条">← 上一条</button>
+        <button id="nextBtn" type="button" aria-label="下一条">下一条 →</button>
+      </div>
+    </div>
+    <div class="detail-body" id="detailBody"></div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/comic-kit.js"></script>
+  <script src="js/comics-1.js"></script>
+  <script src="js/comics-2.js"></script>
+  <script src="js/comics-3.js"></script>
+  <script src="js/comic.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
