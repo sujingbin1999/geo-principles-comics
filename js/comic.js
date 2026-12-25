@@ -36,6 +36,7 @@ window.GeoComic = (function () {
     dots:     () => $("#thDots"),
     replay:   () => $("#thReplay"),
     voice:    () => $("#thVoice"),
+    speaker:  () => $("#thSpeaker"),
     exit:     () => $("#thExit")
   };
 
@@ -99,39 +100,8 @@ window.GeoComic = (function () {
   }
 
   /* ---------- 配音：浏览器内置中文语音（零音频文件、离线可用） ----------
-     按角色分配音高与语速，让两人对话的声线有区分；支持随时开关。 */
-  const VOICE_PROFILE = {
-    xm:     { pitch: 1.16, rate: 1.06 },  /* 小满：少年，清亮稍快 */
-    aji:    { pitch: 1.55, rate: 1.22 },  /* 阿基：猫，尖细活泼 */
-    child:  { pitch: 1.30, rate: 1.10 },
-    lady:   { pitch: 1.20, rate: 1.00 },
-    sailor: { pitch: 0.96, rate: 1.02 },
-    captain:{ pitch: 0.88, rate: 0.96 }
-  };
-  const ELDERS = "foucault erato copernicus fourier tyndall hadley ferrel perrault halley franklin hutton werner xu humboldt dok gutenberg lovelock".split(" ");
-  function voiceOf(who) {
-    if (VOICE_PROFILE[who]) return VOICE_PROFILE[who];
-    if (ELDERS.indexOf(who) >= 0) return { pitch: 0.86, rate: 0.92 };  /* 学者：沉稳稍慢 */
-    return { pitch: 1.0, rate: 1.0 };
-  }
-
-  let zhVoice = null;
-  let voicesTried = false;
-  function pickVoice() {
-    if (!("speechSynthesis" in window)) return null;
-    if (zhVoice) return zhVoice;
-    if (voicesTried) return null;
-    const vs = window.speechSynthesis.getVoices() || [];
-    if (vs.length) {
-      voicesTried = true;
-      zhVoice = vs.find(v => /^zh[-_]CN/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || null;
-    }
-    return zhVoice;
-  }
-  if ("speechSynthesis" in window) {
-    try { window.speechSynthesis.addEventListener("voiceschanged", () => { voicesTried = false; zhVoice = null; pickVoice(); }); } catch (e) { /* ignore */ }
-  }
-
+     每位角色由 GeoVoices 提供独一无二的音高 / 语速 / 音量 / 语音偏好，
+     力求「听声辨人」；支持随时开关。 */
   function speakLine(who, text) {
     if (!state.voiceEnabled || !("speechSynthesis" in window)) return;
     const msg = String(text || "").trim();
@@ -141,12 +111,13 @@ window.GeoComic = (function () {
       ss.cancel();
       const u = new SpeechSynthesisUtterance(msg);
       u.lang = "zh-CN";
-      const v = pickVoice();
+      const GV = window.GeoVoices;
+      const prof = GV ? GV.of(who) : { pitch: 1, rate: 1, vol: 1 };
+      const v = GV ? GV.pickVoice(who) : null;
       if (v) u.voice = v;
-      const prof = voiceOf(who);
       u.pitch = prof.pitch;
       u.rate = prof.rate;
-      u.volume = 1;
+      u.volume = prof.vol != null ? prof.vol : 1;
       ss.speak(u);
     } catch (e) { /* ignore */ }
   }
@@ -161,7 +132,11 @@ window.GeoComic = (function () {
       b.setAttribute("aria-pressed", String(state.voiceEnabled));
       b.classList.toggle("is-off", !state.voiceEnabled);
     }
-    if (!state.voiceEnabled) cancelVoice();
+    if (!state.voiceEnabled) {
+      cancelVoice();
+      const sp = el.speaker();
+      if (sp) { sp.textContent = ""; sp.classList.remove("on"); }
+    }
   }
 
   /* 按经过时间逐句点亮气泡、高亮说话人 */
@@ -184,6 +159,16 @@ window.GeoComic = (function () {
     });
     const who = speaking ? speaking.who : "";
     actors.forEach(g => g.classList.toggle("is-talking", !!who && g.dataset.who === who));
+    const sp = el.speaker();
+    if (sp) {
+      if (who && state.voiceEnabled && window.GeoVoices) {
+        sp.textContent = "🔊 " + window.GeoVoices.desc(who);
+        sp.classList.add("on");
+      } else {
+        sp.textContent = "";
+        sp.classList.remove("on");
+      }
+    }
     /* 逐句朗读：只在句子刚出现时触发一次 */
     if (speaking && activeIdx !== state.lastSpoken) {
       state.lastSpoken = activeIdx;
@@ -327,6 +312,8 @@ window.GeoComic = (function () {
     el.play().textContent = "播放";
     el.play().setAttribute("aria-label", "继续放映");
     cancelVoice();
+    const sp = el.speaker();
+    if (sp) { sp.textContent = ""; sp.classList.remove("on"); }
     state.lastSpoken = -1;  /* 恢复播放时重读当前句，不丢半句 */
   }
 
@@ -401,6 +388,8 @@ window.GeoComic = (function () {
     state.panels = [];
     state.ended = false;
     el.root().hidden = true;
+    const sp = el.speaker();
+    if (sp) { sp.textContent = ""; sp.classList.remove("on"); }
     document.body.classList.remove("theater-open");
   }
 
