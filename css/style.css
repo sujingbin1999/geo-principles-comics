@@ -1699,6 +1699,8 @@ body.theater-open { overflow: hidden; }
 .th-dot:hover { border-color: var(--ink-2); color: var(--ink); }
 .th-dot.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .th-ghost { margin-left: 4px; }
+.th-voice { white-space: nowrap; }
+.th-voice.is-off { opacity: .55; }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 1080px) {

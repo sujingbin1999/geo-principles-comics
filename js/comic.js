@@ -35,25 +35,26 @@ window.GeoComic = (function () {
     next:     () => $("#thNext"),
     dots:     () => $("#thDots"),
     replay:   () => $("#thReplay"),
+    voice:    () => $("#thVoice"),
     exit:     () => $("#thExit")
   };
 
   const state = {
     id: null, idx: 0, panels: [], playing: false,
     start: 0, elapsed: 0, raf: 0, ended: false,
-    hooks: {}, reduced: false, voiceEnabled: false, lastSpoken: -1
+    hooks: {}, reduced: false, voiceEnabled: true, lastSpoken: -1
   };
 
   /* ---------- 逐句对白时间轴 ----------
-     每句按字数给出朗读时长，配 260ms 停顿；句首留 350ms 让画面先入眼。
-     返回 [{ who, start, end }]，最后一句结束后再留 750ms 收尾。 */
+     每句按字数给出朗读时长（贴合中文语速），配 300ms 停顿；句首留 400ms 让画面先入眼。
+     返回 [{ who, start, end }]，最后一句结束后再留 900ms 收尾。 */
   function linePlan(panel) {
     const says = (panel && panel.say) || [];
-    const lead = 350, gap = 260, tail = 750;
+    const lead = 400, gap = 300, tail = 900;
     let t = lead;
     const plan = says.map(s => {
       const chars = String(s && s[1] || "").length;
-      const d = Math.max(1400, Math.min(4600, 750 + chars * 120));
+      const d = Math.max(1600, Math.min(5800, 850 + chars * 190));
       const item = { who: s && s[0] || "", start: t, end: t + d };
       t += d + gap;
       return item;
@@ -97,17 +98,56 @@ window.GeoComic = (function () {
     return c ? `${c.ep} · ${c.title}` : "";
   }
 
-  /* ---------- 配音接口（预留，默认关闭） ----------
-     本轮不做配音；如日后开启 setVoice(true)，逐句朗读对应台词。 */
+  /* ---------- 配音：浏览器内置中文语音（零音频文件、离线可用） ----------
+     按角色分配音高与语速，让两人对话的声线有区分；支持随时开关。 */
+  const VOICE_PROFILE = {
+    xm:     { pitch: 1.16, rate: 1.06 },  /* 小满：少年，清亮稍快 */
+    aji:    { pitch: 1.55, rate: 1.22 },  /* 阿基：猫，尖细活泼 */
+    child:  { pitch: 1.30, rate: 1.10 },
+    lady:   { pitch: 1.20, rate: 1.00 },
+    sailor: { pitch: 0.96, rate: 1.02 },
+    captain:{ pitch: 0.88, rate: 0.96 }
+  };
+  const ELDERS = "foucault erato copernicus fourier tyndall hadley ferrel perrault halley franklin hutton werner xu humboldt dok gutenberg lovelock".split(" ");
+  function voiceOf(who) {
+    if (VOICE_PROFILE[who]) return VOICE_PROFILE[who];
+    if (ELDERS.indexOf(who) >= 0) return { pitch: 0.86, rate: 0.92 };  /* 学者：沉稳稍慢 */
+    return { pitch: 1.0, rate: 1.0 };
+  }
+
+  let zhVoice = null;
+  let voicesTried = false;
+  function pickVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    if (zhVoice) return zhVoice;
+    if (voicesTried) return null;
+    const vs = window.speechSynthesis.getVoices() || [];
+    if (vs.length) {
+      voicesTried = true;
+      zhVoice = vs.find(v => /^zh[-_]CN/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || null;
+    }
+    return zhVoice;
+  }
+  if ("speechSynthesis" in window) {
+    try { window.speechSynthesis.addEventListener("voiceschanged", () => { voicesTried = false; zhVoice = null; pickVoice(); }); } catch (e) { /* ignore */ }
+  }
+
   function speakLine(who, text) {
-    if (!state.voiceEnabled) return;
-    if (!("speechSynthesis" in window)) return;
+    if (!state.voiceEnabled || !("speechSynthesis" in window)) return;
+    const msg = String(text || "").trim();
+    if (!msg) return;
     try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(String(text || ""));
+      const ss = window.speechSynthesis;
+      ss.cancel();
+      const u = new SpeechSynthesisUtterance(msg);
       u.lang = "zh-CN";
-      u.rate = 0.98;
-      window.speechSynthesis.speak(u);
+      const v = pickVoice();
+      if (v) u.voice = v;
+      const prof = voiceOf(who);
+      u.pitch = prof.pitch;
+      u.rate = prof.rate;
+      u.volume = 1;
+      ss.speak(u);
     } catch (e) { /* ignore */ }
   }
   function cancelVoice() {
@@ -115,6 +155,12 @@ window.GeoComic = (function () {
   }
   function setVoice(on) {
     state.voiceEnabled = !!on;
+    const b = el.voice();
+    if (b) {
+      b.textContent = state.voiceEnabled ? "🔊 配音" : "🔇 静音";
+      b.setAttribute("aria-pressed", String(state.voiceEnabled));
+      b.classList.toggle("is-off", !state.voiceEnabled);
+    }
     if (!state.voiceEnabled) cancelVoice();
   }
 
@@ -281,6 +327,7 @@ window.GeoComic = (function () {
     el.play().textContent = "播放";
     el.play().setAttribute("aria-label", "继续放映");
     cancelVoice();
+    state.lastSpoken = -1;  /* 恢复播放时重读当前句，不丢半句 */
   }
 
   function toggle() { state.playing ? pause() : play(); }
@@ -335,6 +382,7 @@ window.GeoComic = (function () {
     const p = PRINCIPLES.find(x => x.id === id);
     const sp = p ? SPHERES.find(s => s.key === p.sphereKey) : null;
     el.crumb().textContent = p ? `${p.no} / ${p.sphere}` : "";
+    setVoice(state.voiceEnabled);
 
     goTo(sceneIdx || 0, false);
     /* 尊重减少动效偏好：直接显示整格对白，不自动放映 */
@@ -370,6 +418,21 @@ window.GeoComic = (function () {
       toggle();
     });
     el.replay().addEventListener("click", () => goTo(state.idx, true));
+    if (el.voice()) el.voice().addEventListener("click", () => {
+      setVoice(!state.voiceEnabled);
+      /* 开启配音时，若当前句正在显示，立即朗读当前句 */
+      if (state.voiceEnabled && state.id && !state.ended) {
+        const plan = linePlan(state.panels[state.idx]);
+        for (let i = plan.items.length - 1; i >= 0; i--) {
+          if (state.elapsed >= plan.items[i].start) {
+            state.lastSpoken = i;
+            const s = state.panels[state.idx].say && state.panels[state.idx].say[i];
+            if (s) speakLine(s[0], s[1]);
+            break;
+          }
+        }
+      }
+    });
     el.endReplay().addEventListener("click", () => { el.end().hidden = true; goTo(0, true); play(); });
     el.endRead().addEventListener("click", () => hooks.onClose && hooks.onClose());
     el.endNext().addEventListener("click", () => {
