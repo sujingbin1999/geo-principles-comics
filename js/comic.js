@@ -1,6 +1,7 @@
 /* ============================================================
    地理原理溯源 · 动态漫画播放器 GeoComic
-   一页 6 格：逐格点亮、对白入场动画、自动放映、剧终卡。
+   一页 6 格：逐格点亮、对白逐句出现、说话人高亮、自动放映、剧终卡。
+   对白不一次性全显示——按说话顺序一句一句弹出；配音接口已预留。
    ============================================================ */
 window.GeoComic = (function () {
   "use strict";
@@ -21,6 +22,10 @@ window.GeoComic = (function () {
     endSub:   () => $("#thEndSub"),
     endQuote: () => $("#thEndQuote"),
     endBy:    () => $("#thEndBy"),
+    scholar:  () => $("#thScholar"),
+    timeline: () => $("#thTimeline"),
+    tlBar:    () => $("#thTlBar"),
+    tlBarBody:() => $("#thTlBarBody"),
     endReplay:() => $("#thEndReplay"),
     endRead:  () => $("#thEndRead"),
     endNext:  () => $("#thEndNext"),
@@ -36,15 +41,31 @@ window.GeoComic = (function () {
   const state = {
     id: null, idx: 0, panels: [], playing: false,
     start: 0, elapsed: 0, raf: 0, ended: false,
-    hooks: {}, reduced: false
+    hooks: {}, reduced: false, voiceEnabled: false, lastSpoken: -1
   };
 
-  /* 每格时长（毫秒）：按气泡字数估算，让对白读得完 */
+  /* ---------- 逐句对白时间轴 ----------
+     每句按字数给出朗读时长，配 260ms 停顿；句首留 350ms 让画面先入眼。
+     返回 [{ who, start, end }]，最后一句结束后再留 750ms 收尾。 */
+  function linePlan(panel) {
+    const says = (panel && panel.say) || [];
+    const lead = 350, gap = 260, tail = 750;
+    let t = lead;
+    const plan = says.map(s => {
+      const chars = String(s && s[1] || "").length;
+      const d = Math.max(1400, Math.min(4600, 750 + chars * 120));
+      const item = { who: s && s[0] || "", start: t, end: t + d };
+      t += d + gap;
+      return item;
+    });
+    return { items: plan, total: t + tail };
+  }
+
+  /* 每格时长（毫秒）：优先取剧本 dur，否则按对白时间轴 */
   function durOf(panel) {
     if (panel && panel.dur) return panel.dur;
-    const chars = (panel && panel.say ? panel.say : []).reduce((a, s) => a + String(s[1] || "").length, 0);
-    const narr = panel && panel.narr ? panel.narr.length : 0;
-    return Math.max(4200, Math.min(10500, 2600 + chars * 95 + narr * 40));
+    const p = linePlan(panel);
+    return p.items.length ? Math.round(p.total) : 4200;
   }
 
   function totalSeconds(id) {
@@ -74,6 +95,55 @@ window.GeoComic = (function () {
   function label(id) {
     const c = window.COMICS && COMICS[id];
     return c ? `${c.ep} · ${c.title}` : "";
+  }
+
+  /* ---------- 配音接口（预留，默认关闭） ----------
+     本轮不做配音；如日后开启 setVoice(true)，逐句朗读对应台词。 */
+  function speakLine(who, text) {
+    if (!state.voiceEnabled) return;
+    if (!("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text || ""));
+      u.lang = "zh-CN";
+      u.rate = 0.98;
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* ignore */ }
+  }
+  function cancelVoice() {
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  }
+  function setVoice(on) {
+    state.voiceEnabled = !!on;
+    if (!state.voiceEnabled) cancelVoice();
+  }
+
+  /* 按经过时间逐句点亮气泡、高亮说话人 */
+  function applyDialogue(cell, elapsed, panel) {
+    if (!cell) return;
+    const plan = linePlan(panel);
+    const bubbles = $$(".bub[data-line]", cell);
+    const actors = $$(".ch-wrap[data-who]", cell);
+    let activeIdx = -1;
+    for (let i = 0; i < plan.items.length; i++) {
+      if (elapsed >= plan.items[i].start) activeIdx = i;
+    }
+    const speaking = activeIdx >= 0 && elapsed < plan.items[activeIdx].end ? plan.items[activeIdx] : null;
+    bubbles.forEach(b => {
+      const i = +b.dataset.line;
+      const item = plan.items[i];
+      const on = !!item && elapsed >= item.start;
+      b.classList.toggle("is-on", on);
+      b.classList.toggle("is-speaking", !!speaking && i === activeIdx);
+    });
+    const who = speaking ? speaking.who : "";
+    actors.forEach(g => g.classList.toggle("is-talking", !!who && g.dataset.who === who));
+    /* 逐句朗读：只在句子刚出现时触发一次 */
+    if (speaking && activeIdx !== state.lastSpoken) {
+      state.lastSpoken = activeIdx;
+      const s = panel && panel.say && panel.say[activeIdx];
+      if (s) speakLine(s[0], s[1]);
+    }
   }
 
   /* 构建整页 6 格 */
@@ -110,6 +180,48 @@ window.GeoComic = (function () {
     el.endSub().textContent = `${c.ep} · 全 ${c.panels.length} 格`;
     el.endQuote().textContent = c.quote ? `“${c.quote}”` : "";
     el.endBy().textContent = c.by || "";
+    if (el.tlBar()) el.tlBar().open = false;
+    buildEndExtra(id);
+    buildTlBar(id);
+  }
+
+  /* 剧场顶部：可展开的发现时间线（含年份、标题、简述） */
+  function buildTlBar(id) {
+    const body = el.tlBarBody();
+    const p = PRINCIPLES.find(x => x.id === id);
+    if (!body || !p) return;
+    body.innerHTML = `<ol class="th-tlbar-list">${(p.story || []).map(it => `
+      <li>
+        <span class="th-tlbar-year">${it.year}</span>
+        <div><strong>${it.title}</strong><p>${it.text}</p></div>
+      </li>`).join("")}</ol>`;
+  }
+
+  /* 剧终卡：地理学家风采 + 发现时间线 */
+  function buildEndExtra(id) {
+    const sch = el.scholar(), tl = el.timeline();
+    const s = window.SCHOLARS && SCHOLARS[id];
+    const p = PRINCIPLES.find(x => x.id === id);
+    if (sch) {
+      sch.innerHTML = s ? `
+        <div class="th-scholar-card">
+          <img src="${s.img}" alt="${s.name}（复古艺术肖像，艺术再现）" loading="lazy">
+          <div class="th-scholar-txt">
+            <span class="th-scholar-kicker">发现者风采 · ${s.tag}</span>
+            <strong>${s.name}</strong>
+            <span class="th-scholar-en">${s.en} · ${s.years}</span>
+            <p>${s.note}</p>
+            <em>复古艺术肖像 · 艺术再现，非历史照片</em>
+          </div>
+        </div>` : "";
+    }
+    if (tl) {
+      const story = (p && p.story) || [];
+      tl.innerHTML = `
+        <div class="th-tl-head">发现时间线 · ${story.length} 个节点</div>
+        <ol class="th-tl-list">${story.map(it => `
+          <li><span class="th-tl-year">${it.year}</span><span class="th-tl-title">${it.title}</span></li>`).join("")}</ol>`;
+    }
   }
 
   /* 点亮某一格：重放入场动画 */
@@ -139,6 +251,8 @@ window.GeoComic = (function () {
     if (!state.playing || state.ended) return;
     const dur = durOf(state.panels[state.idx]);
     state.elapsed = now - state.start;
+    const cell = $$(".cm-cell", el.grid())[state.idx];
+    applyDialogue(cell, state.elapsed, state.panels[state.idx]);
     el.progress().style.width = Math.min(100, (state.elapsed / dur) * 100) + "%";
     if (state.elapsed >= dur) {
       if (state.idx < state.panels.length - 1) {
@@ -166,6 +280,7 @@ window.GeoComic = (function () {
     cancelAnimationFrame(state.raf);
     el.play().textContent = "播放";
     el.play().setAttribute("aria-label", "继续放映");
+    cancelVoice();
   }
 
   function toggle() { state.playing ? pause() : play(); }
@@ -175,6 +290,9 @@ window.GeoComic = (function () {
     state.ended = true;
     el.progress().style.width = "100%";
     el.end().hidden = false;
+    /* 剧终卡是 .th-screen 内的绝对定位层：归零滚动，避免被 highlight 的 scrollIntoView 带偏 */
+    const screen = $("#thScreen");
+    if (screen) screen.scrollTop = 0;
     const c = COMICS[state.id];
     const i = PRINCIPLES.findIndex(p => p.id === state.id);
     el.endNext().hidden = i < 0 || i >= PRINCIPLES.length - 1;
@@ -186,12 +304,16 @@ window.GeoComic = (function () {
     state.idx = Math.max(0, Math.min(n - 1, i));
     state.elapsed = 0;
     state.start = performance.now();
+    state.lastSpoken = -1;
+    cancelVoice();
     el.progress().style.width = "0%";
     el.end().hidden = true;
     state.ended = false;
     const cell = $$(".cm-cell", el.grid())[state.idx];
     highlight(state.idx);
     resetAnim(cell);
+    if (state.reduced) applyDialogue(cell, 1e9, state.panels[state.idx]);
+    else applyDialogue(cell, 0, state.panels[state.idx]);
     if (state.playing) {
       cancelAnimationFrame(state.raf);
       state.raf = requestAnimationFrame(tick);
@@ -215,10 +337,14 @@ window.GeoComic = (function () {
     el.crumb().textContent = p ? `${p.no} / ${p.sphere}` : "";
 
     goTo(sceneIdx || 0, false);
-    /* 尊重减少动效偏好：不自动放映 */
+    /* 尊重减少动效偏好：直接显示整格对白，不自动放映 */
     state.reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (state.reduced) { pause(); el.progress().style.width = "0%"; }
-    else play();
+    if (state.reduced) {
+      pause();
+      el.progress().style.width = "0%";
+      const cell = $$(".cm-cell", el.grid())[state.idx];
+      applyDialogue(cell, 1e9, state.panels[state.idx]);
+    } else play();
   }
 
   function close() {
@@ -273,7 +399,7 @@ window.GeoComic = (function () {
   }
 
   return {
-    init, open, close, goTo, toggle, durOf,
+    init, open, close, goTo, toggle, durOf, linePlan, setVoice,
     totalSeconds, thumb, cover, count, label,
     isOpen: () => !!state.id,
     current: () => state.idx,

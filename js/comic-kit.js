@@ -592,6 +592,7 @@ window.ComicKit = (function () {
         if (sc < bestScore) { bestScore = sc; best = { x: px, y: py, w, h, kind, lines, size, head, lw }; }
       }
       placed.push({ x: best.x, y: best.y, w: best.w, h: best.h });
+      best.who = item[0];
       out.push(best);
     }
     return out;
@@ -624,7 +625,7 @@ window.ComicKit = (function () {
         const d1 = Math.min(b.w, b.h) / 2 + 14, d2 = d1 + 13;
         s += Ci(cx + ux * d1, cy + uy * d1, 5.5, C.paper, { stroke: C.ink, sw: 2 }) + Ci(cx + ux * d2, cy + uy * d2, 3.2, C.paper, { stroke: C.ink, sw: 1.8 });
       }
-      s += `<g class="bub" style="--bd:${(bi * 0.22).toFixed(2)}s">` + bubbleBox(b.kind, b.x, b.y, b.w, b.h);
+      s += `<g class="bub" data-line="${bi}" data-who="${esc(b.who || "")}" style="--bd:${(bi * 0.22).toFixed(2)}s">` + bubbleBox(b.kind, b.x, b.y, b.w, b.h);
       const lh = 20, y0 = b.y + (b.h - b.lines.length * lh) / 2 + 15;
       b.lines.forEach((ln, i) => {
         s += T(cx, y0 + i * lh, ln, { size: b.size, fill: C.ink, w: b.kind === "shout" ? 800 : 600 });
@@ -686,7 +687,7 @@ window.ComicKit = (function () {
 
     /* 人物：按脚底 y 排序 */
     cast.slice().sort((a, b) => a.y - b.y).forEach(c => {
-      s += `<g class="ch-wrap" style="--d:${c.delay != null ? c.delay : 0.12}s">` + person(c.x, c.y, c) + `</g>`;
+      s += `<g class="ch-wrap" data-who="${esc(c.who)}" style="--d:${c.delay != null ? c.delay : 0.12}s">` + person(c.x, c.y, c) + `</g>`;
     });
 
     /* 前景道具 */

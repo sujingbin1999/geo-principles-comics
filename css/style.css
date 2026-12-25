@@ -1542,14 +1542,24 @@ body.theater-open { overflow: hidden; }
 .cm-cell.is-current .cm-act, .cm-cell:hover .cm-act { opacity: 1; }
 .cm-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* 当前格入场动画：人物、气泡、旁白依次弹出 */
-.cm-cell .ch-wrap, .cm-cell .bub, .cm-cell .nb { opacity: 1; }
+/* 当前格入场动画：人物淡入；对白气泡由播放器逐句点亮，不一次性全显示 */
+.cm-cell .ch-wrap, .cm-cell .nb { opacity: 1; }
+.cm-cell .bub { opacity: 0; }
 .cm-cell.is-current .ch-wrap { animation: cmChar .45s cubic-bezier(.2, .8, .3, 1) both; animation-delay: var(--d, .1s); }
-.cm-cell.is-current .bub { animation: cmBub .38s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: var(--bd, 0s); }
+.cm-cell.is-current .ch-wrap.is-talking { animation: cmTalk .55s ease-in-out infinite alternate; }
+.cm-cell.is-current .bub.is-on { animation: cmBub .34s cubic-bezier(.2, .9, .3, 1.25) both; }
+.cm-cell.is-current .bub.is-speaking { filter: drop-shadow(0 2px 5px rgba(207, 74, 50, .42)); }
 .cm-cell.is-current .ch.hop { animation: cmHop .55s cubic-bezier(.2, .8, .3, 1) both; }
-@keyframes cmChar { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes cmChar { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cmBub { from { opacity: 0; transform: translateY(6px) scale(.86); } to { opacity: 1; transform: none; } }
+@keyframes cmTalk { from { transform: translateY(0); } to { transform: translateY(-3px); } }
 @keyframes cmHop { 0% { opacity: 0; transform: translateY(10px); } 45% { opacity: 1; transform: translateY(-8px); } 100% { opacity: 1; transform: none; } }
+/* 尊重减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .cm-cell .bub { opacity: 1; }
+  .cm-cell.is-current .ch-wrap, .cm-cell.is-current .ch-wrap.is-talking,
+  .cm-cell.is-current .bub.is-on, .cm-cell.is-current .ch.hop { animation: none; }
+}
 
 .th-progress {
   position: absolute;
@@ -1734,4 +1744,192 @@ body.theater-open { overflow: hidden; }
 @media (max-width: 720px) {
   .chips { min-width: 0; max-width: 100%; }
   .search-wrap { min-width: 0; }
+}
+
+/* ============================================================
+   升级：地理学家风采 · 发现时间线 · 逐句对话
+   ============================================================ */
+
+/* 详情页 · 发现者风采卡 */
+.scholar-card {
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+  margin: 0 0 30px;
+  padding: 18px;
+  background: color-mix(in srgb, var(--card) 60%, var(--paper, #f6efe0));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.scholar-portrait { margin: 0; }
+.scholar-portrait img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center 20%;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 4px;
+  filter: sepia(.18) contrast(1.03);
+}
+.scholar-portrait figcaption {
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .06em;
+  color: var(--ink-3);
+  text-align: center;
+}
+.scholar-info { min-width: 0; }
+.scholar-kicker {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.scholar-info h3 {
+  margin: 0 0 2px;
+  font-size: clamp(22px, 3vw, 29px);
+  letter-spacing: .04em;
+  line-height: 1.3;
+}
+.scholar-en {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3);
+  letter-spacing: .04em;
+  margin-bottom: 12px;
+}
+.scholar-info p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--ink-2);
+}
+
+/* 剧场顶部 · 可展开发现时间线 */
+.th-tlbar {
+  margin: 0 14px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  font-family: var(--sans);
+}
+.th-tlbar summary {
+  cursor: pointer;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  letter-spacing: .04em;
+  list-style: none;
+  user-select: none;
+}
+.th-tlbar summary::-webkit-details-marker { display: none; }
+.th-tlbar summary::after { content: " ＋"; color: var(--accent); }
+.th-tlbar[open] summary::after { content: " －"; }
+.th-tlbar summary:hover { color: var(--accent); }
+.th-tlbar-body {
+  padding: 2px 14px 12px;
+  border-top: 1px solid var(--line);
+}
+.th-tlbar-list { list-style: none; margin: 0; padding: 0; }
+.th-tlbar-list li {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.th-tlbar-list li:last-child { border-bottom: 0; }
+.th-tlbar-year {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  padding-top: 2px;
+}
+.th-tlbar-list strong { display: block; font-size: 13.5px; margin-bottom: 3px; }
+.th-tlbar-list p { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--ink-3); }
+
+/* 剧终卡 · 风采 + 精简时间线 */
+.th-scholar { width: 100%; max-width: 540px; margin: 4px 0; }
+.th-scholar-card {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+.th-scholar-card img {
+  flex: 0 0 76px;
+  width: 76px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center 18%;
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+}
+.th-scholar-txt { min-width: 0; }
+.th-scholar-kicker {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .08em;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+.th-scholar-txt strong { display: block; font-size: 17px; }
+.th-scholar-en { display: block; font-family: var(--mono); font-size: 11px; color: var(--ink-3); margin-bottom: 4px; }
+.th-scholar-txt p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--ink-2); }
+.th-scholar-txt em { display: block; margin-top: 3px; font-style: normal; font-size: 9.5px; color: var(--ink-3); }
+
+.th-tl { width: 100%; max-width: 540px; text-align: left; }
+.th-tl-head {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  color: var(--ink-3);
+  margin-bottom: 6px;
+}
+.th-tl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.th-tl-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 11.5px;
+}
+.th-tl-year { font-family: var(--mono); font-weight: 700; color: var(--accent); font-size: 11px; }
+.th-tl-title { color: var(--ink-2); }
+
+/* 剧终卡内容变多：允许纵向滚动，顶部对齐 */
+.th-end { justify-content: flex-start; overflow-y: auto; padding: 24px 18px; gap: 8px; }
+
+@media (max-width: 720px) {
+  .scholar-card { grid-template-columns: 110px minmax(0, 1fr); gap: 14px; padding: 12px; }
+  .scholar-info h3 { font-size: 19px; }
+  .scholar-info p { font-size: 13px; line-height: 1.7; }
+  .th-tlbar { margin: 0 10px 6px; }
+  .th-tlbar-list li { grid-template-columns: 58px minmax(0, 1fr); gap: 8px; }
+  .th-tlbar-list p { font-size: 11.5px; }
+  .th-scholar-card img { flex-basis: 58px; width: 58px; }
+  .th-scholar-txt strong { font-size: 14px; }
+  .th-scholar-txt p { font-size: 11px; }
 }

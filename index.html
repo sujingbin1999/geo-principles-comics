@@ -113,7 +113,7 @@
         <span class="section-no">凡例</span>
         <h2>每一条原理，都按四层来读</h2>
         <p class="section-desc">从「谁发现的」到「今天有什么用」，四层递进，最后回到你自己的判断。</p>
-        <p class="section-note">每一篇开头还有一场 <b>6 格动态漫画</b>——跟着小满与阿基穿越到发现的现场，先看故事，再读原理。</p>
+        <p class="section-note">每一篇开头还有一场 <b>6 格动态漫画</b>——两人一问一答、对白逐句弹出，跟着小满与阿基穿越到发现现场；配 <b>发现时间线</b> 与 <b>地理学家风采</b>，先看故事，再读原理。</p>
       </div>
       <ol class="method-grid">
         <li class="method-card">
@@ -202,11 +202,17 @@
           <h3 id="thPageTitle"></h3>
           <span id="thPageSub"></span>
         </div>
+        <details class="th-tlbar" id="thTlBar">
+          <summary>⌛ 发现时间线 · 展开看这条原理的来龙去脉</summary>
+          <div class="th-tlbar-body" id="thTlBarBody"></div>
+        </details>
         <div class="th-stage cm-grid" id="thStage"></div>
         <div class="th-end" id="thEnd" hidden>
           <span class="th-end-kicker">本 话 完</span>
           <h3 id="thEndTitle"></h3>
           <p id="thEndSub"></p>
+          <div class="th-scholar" id="thScholar"></div>
+          <div class="th-tl" id="thTimeline"></div>
           <blockquote class="th-end-quote"><span id="thEndQuote"></span><cite id="thEndBy"></cite></blockquote>
           <div class="th-end-actions">
             <button type="button" id="thEndReplay" class="th-btn th-btn-solid">↻ 再看一遍</button>
@@ -243,6 +249,7 @@
   </div>
 
   <script src="js/data.js"></script>
+  <script src="js/scholars.js"></script>
   <script src="js/comic-kit.js"></script>
   <script src="js/comics-1.js"></script>
   <script src="js/comics-2.js"></script>

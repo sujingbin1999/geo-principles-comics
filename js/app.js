@@ -157,7 +157,7 @@
           <div class="film-intro">
             <span class="film-kicker">${ep.ep || "漫画"} · ${panels.length} 格</span>
             <h2>先看一遍，再往下读</h2>
-            <p>《${ep.title || p.title}》把这条原理的发现过程画成 ${panels.length} 格漫画，约 ${sec} 秒：跟着小满与阿基，看故事、看对白、看原理。</p>
+            <p>《${ep.title || p.title}》把这条原理的发现过程画成 ${panels.length} 格漫画，约 ${sec} 秒：两人一问一答、对白逐句弹出，跟着小满与阿基，看故事、看发现时间线、看地理学家风采。</p>
           </div>
           <button class="film-play" type="button" data-watch="0"><span aria-hidden="true">▶</span> 看漫画</button>
         </div>
@@ -169,6 +169,25 @@
             </button>`).join("")}
         </div>
       </section>`;
+  }
+
+  /* ---------- 地理学家风采（复古艺术肖像，艺术再现） ---------- */
+  function scholarCard(p) {
+    const s = window.SCHOLARS && SCHOLARS[p.id];
+    if (!s) return "";
+    return `
+      <div class="scholar-card">
+        <figure class="scholar-portrait">
+          <img src="${s.img}" alt="${s.name}（复古艺术肖像，艺术再现）" loading="lazy">
+          <figcaption>艺术再现 · 非历史照片</figcaption>
+        </figure>
+        <div class="scholar-info">
+          <span class="scholar-kicker">发现者风采 · ${s.tag}</span>
+          <h3>${s.name}</h3>
+          <div class="scholar-en">${s.en} <span>· ${s.years}</span></div>
+          <p>${s.note}</p>
+        </div>
+      </div>`;
   }
 
   /* ---------- 详情 ---------- */
@@ -256,6 +275,7 @@
             <h2>发现的故事</h2>
             <span class="ch-tag">STORY · ${p.story.length} 个节点</span>
           </div>
+          ${scholarCard(p)}
           ${timelineHTML(p.story)}
         </section>
 
