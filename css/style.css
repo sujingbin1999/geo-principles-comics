@@ -1957,7 +1957,7 @@ body.theater-open { overflow: hidden; }
   .th-scholar-txt p { font-size: 11px; }
 }
 
-/* ---------- 四幕分页导航（每页 4 格 2×2） ---------- */
+/* ---------- 四幕分页导航（每页 2 幕 / 6 格，2 列 × 3 行） ---------- */
 .th-acts {
   display: flex;
   align-items: center;
