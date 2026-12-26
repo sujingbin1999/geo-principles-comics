@@ -578,14 +578,18 @@ window.ComicKit = (function () {
         cands.push([hx - w / 2, hy - 70 - h]);
       }
       cands.push([16, 16], [W - 16 - w, 16], [16, 92], [W - 16 - w, 92], [(W - w) / 2, 14], [(W - w) / 2, 74]);
+      /* 密集候选网格：在旁白/格名标签下方、人物头顶上方的自由带里搜索不重叠位置 */
+      for (let gy = 68; gy <= 118; gy += 10) {
+        for (let gx = 10; gx <= W - 10 - w; gx += 24) cands.push([gx, gy]);
+      }
       let best = null, bestScore = Infinity;
       for (const [cx, cy] of cands) {
         let px = Math.max(10, Math.min(W - 10 - w, cx));
         let py = Math.max(10, Math.min(H - 10 - h, cy));
         const r = { x: px, y: py, w, h };
         let sc = 0;
-        for (const q of placed) sc += area(r, { x: q.x - 7, y: q.y - 7, w: q.w + 14, h: q.h + 14 }) * 0.9;
-        for (const k in heads) { const hd = heads[k]; const hb = { x: hd.x - hd.r * 1.5, y: hd.y - hd.r * 1.5, w: hd.r * 3, h: hd.r * 3 }; sc += area(r, hb) * 0.55; }
+        for (const q of placed) sc += area(r, { x: q.x - 7, y: q.y - 7, w: q.w + 14, h: q.h + 14 }) * 40;
+        for (const k in heads) { const hd = heads[k]; const hb = { x: hd.x - hd.r * 1.25, y: hd.y - hd.r * 1.25, w: hd.r * 2.5, h: hd.r * 2.5 }; sc += area(r, hb) * 12; }
         if (py + h > 172) sc += (py + h - 172) * 55;
         if (head) sc += Math.abs((px + w / 2) - head.x) * 0.35 + Math.abs((py + h) - (head.y - head.r)) * 0.25;
         else sc += py * 0.6;
@@ -699,6 +703,8 @@ window.ComicKit = (function () {
     /* 旁白与气泡 */
     const occupied = [];
     if (p.narr) { const nb = narrBox(p.narr); s += nb.svg; occupied.push(nb.rect); }
+    /* 右上角格名标签（.cm-act）的占位，避免气泡压到它 */
+    occupied.push({ x: 480 - 122, y: 2, w: 122, h: 34 });
     if (!bare) {
       const list = p.say ? packBubbles(p.say, heads, occupied) : [];
       s += drawBubbles(list);
