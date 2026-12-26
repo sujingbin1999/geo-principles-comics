@@ -1317,7 +1317,7 @@ img, svg { display: block; }
   transition: transform .2s, box-shadow .2s, filter .2s;
 }
 .film-play:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 12px 22px -14px rgba(0, 0, 0, .6); }
-.film-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.film-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
 .film-frame {
   position: relative;
   display: flex;
@@ -1955,4 +1955,47 @@ body.theater-open { overflow: hidden; }
   .th-scholar-card img { flex-basis: 58px; width: 58px; }
   .th-scholar-txt strong { font-size: 14px; }
   .th-scholar-txt p { font-size: 11px; }
+}
+
+/* ---------- 四幕分页导航（每页 4 格 2×2） ---------- */
+.th-acts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px 2px;
+  background: var(--paper);
+}
+.th-act-tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink-2);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all .2s;
+}
+.th-act-tab em {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+.th-act-tab:hover { border-color: var(--ink-2); color: var(--ink); }
+.th-act-tab.is-on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.th-act-tab.is-on em { color: var(--paper); opacity: .78; }
+.th-controls { flex-wrap: wrap; }
+.th-dots { flex-wrap: wrap; gap: 4px; }
+@media (max-width: 720px) {
+  .th-act-tab { font-size: 11.5px; padding: 5px 10px; }
+  .th-act-tab em { display: none; }
 }

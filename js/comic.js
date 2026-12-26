@@ -1,6 +1,6 @@
 /* ============================================================
    地理原理溯源 · 动态漫画播放器 GeoComic
-   一页 6 格：逐格点亮、对白逐句出现、说话人高亮、自动放映、剧终卡。
+   按幕分页（每页 4 格 2×2）：逐格点亮、对白逐句出现、说话人高亮、自动翻页放映、剧终卡。
    对白不一次性全显示——按说话顺序一句一句弹出；配音接口已预留。
    ============================================================ */
 window.GeoComic = (function () {
@@ -15,6 +15,7 @@ window.GeoComic = (function () {
     cur:      () => $("#thCur"),
     total:    () => $("#thTotal"),
     grid:     () => $("#thStage"),
+    acts:     () => $("#thActs"),
     pageTitle:() => $("#thPageTitle"),
     pageSub:  () => $("#thPageSub"),
     end:      () => $("#thEnd"),
@@ -43,7 +44,8 @@ window.GeoComic = (function () {
   const state = {
     id: null, idx: 0, panels: [], playing: false,
     start: 0, elapsed: 0, raf: 0, ended: false,
-    hooks: {}, reduced: false, voiceEnabled: true, lastSpoken: -1
+    hooks: {}, reduced: false, voiceEnabled: true, lastSpoken: -1,
+    pageIdx: -1, pageRanges: [], pageOf: [], actRanges: []
   };
 
   /* ---------- 逐句对白时间轴 ----------
@@ -210,32 +212,108 @@ window.GeoComic = (function () {
     }
   }
 
-  /* 构建整页 6 格 */
+  /* 计算分页：每页最多 4 格（2×2），均匀分配避免末页只剩 1 格 */
+  /* 分页：按「幕」分组，每幕格数尽量相等；每页放 2 幕（2×2 布局） */
+  function computePages(c) {
+    const n = c.panels.length;
+    const actNames = (c.acts && c.acts.length) ? c.acts : [];
+    const actCount = actNames.length || Math.max(1, Math.ceil(n / 4));
+
+    /* 每幕平均分配格数：余数分给靠前的幕 */
+    const base = Math.floor(n / actCount), extra = n % actCount;
+    const actRanges = [];
+    let start = 0;
+    for (let k = 0; k < actCount; k++) {
+      const sz = base + (k < extra ? 1 : 0);
+      const end = start + sz - 1;
+      actRanges.push({ start, end, label: actNames[k] || `第 ${k + 1} 幕`, act: k });
+      start = end + 1;
+    }
+
+    /* 每页容纳 2 幕；若单幕格数 > 4，则该幕内部再按 4 格一页切分 */
+    const pages = [];
+    const pageOf = new Array(n).fill(0);
+    let cur = null;
+    const flush = () => { if (cur && cur.items.length) pages.push(cur); cur = null; };
+    for (const ar of actRanges) {
+      const chunks = [];
+      for (let i = ar.start; i <= ar.end; i += 4) chunks.push([i, Math.min(i + 3, ar.end)]);
+      chunks.forEach((c0, ci) => {
+        if (!cur || cur.items.length >= 2) { flush(); cur = { items: [], label: ar.label, act: ar.act }; }
+        cur.items.push({ start: c0[0], end: c0[1], label: ar.label, act: ar.act, part: ci + 1, parts: chunks.length });
+        for (let i = c0[0]; i <= c0[1]; i++) pageOf[i] = pages.length + (cur.items.length - 1);
+      });
+    }
+    flush();
+    /* 修正 pageOf：按实际插入顺序重算 */
+    let pi2 = 0;
+    pages.forEach(pg => {
+      pg.items.forEach(it => { for (let i = it.start; i <= it.end; i++) pageOf[i] = pi2; });
+      pi2++;
+    });
+
+    state.actRanges = actRanges;
+    state.pageRanges = pages.map(pg => ({
+      start: pg.items[0].start,
+      end: pg.items[pg.items.length - 1].end,
+      label: pg.items.map(it => it.label + (it.parts > 1 ? `（${it.part}/${it.parts}）` : "")).join(" + "),
+      act: pg.items[0].act
+    }));
+    state.pageOf = pageOf;
+    state.pageIdx = -1;
+  }
+
+  /* 只渲染当前页（≤4 格）的格子，保证一屏 2×2 清晰可读 */
+  function renderPageFor(idx) {
+    const n = state.panels.length;
+    if (!n) return;
+    const pi = state.pageOf[idx] || 0;
+    if (pi !== state.pageIdx) {
+      state.pageIdx = pi;
+      const r = state.pageRanges[pi];
+      let html = "";
+      for (let i = r.start; i <= r.end; i++) {
+        const p = state.panels[i];
+        html += `
+      <div class="cm-cell" data-cell="${i}" role="button" tabindex="0" aria-label="第 ${i + 1} 格：${p.act}">
+        <span class="cm-num">${i + 1}</span>
+        <span class="cm-act">${p.act}</span>
+        ${ComicKit.panelSVG(p)}
+      </div>`;
+      }
+      el.grid().innerHTML = html;
+      const screen = $("#thScreen");
+      if (screen) screen.scrollTop = 0;
+    }
+    if (el.acts()) {
+      const curAct = state.actRanges.find(a => idx >= a.start && idx <= a.end);
+      $$("[data-actpage]", el.acts()).forEach(b => {
+        const on = curAct && +b.dataset.actpage === curAct.act;
+        b.classList.toggle("is-on", !!on);
+        b.setAttribute("aria-selected", String(!!on));
+      });
+    }
+  }
+
+  function currentCell() {
+    return el.grid().querySelector(`.cm-cell[data-cell="${state.idx}"]`);
+  }
+
   function buildPage(id) {
     const c = COMICS[id];
     el.pageTitle().textContent = `${c.ep} · ${c.title}`;
     el.pageSub().textContent = c.sub || "";
     el.total().textContent = String(c.panels.length);
-    el.grid().innerHTML = c.panels.map((p, i) => `
-      <div class="cm-cell" data-cell="${i}" role="button" tabindex="0" aria-label="第 ${i + 1} 格：${p.act}">
-        <span class="cm-num">${i + 1}</span>
-        <span class="cm-act">${p.act}</span>
-        ${ComicKit.panelSVG(p)}
-      </div>`).join("");
+    computePages(c);
+    renderPageFor(0);
 
-    $$(".cm-cell", el.grid()).forEach(cell => {
-      cell.addEventListener("click", () => {
-        state.ended = false;
-        el.end().hidden = true;
-        goTo(+cell.dataset.cell, true);
-      });
-      cell.addEventListener("keydown", e => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cell.click(); }
-      });
-    });
+    if (el.acts()) {
+      el.acts().innerHTML = state.actRanges.map((a, k) =>
+        `<button type="button" role="tab" class="th-act-tab" data-actpage="${k}" aria-selected="${k === 0}"><span>${a.label}</span><em>${a.start + 1}–${a.end + 1} 格</em></button>`).join("");
+    }
 
     el.dots().innerHTML = c.panels.map((p, i) =>
-      `<button type="button" class="th-dot" data-dot="${i}" aria-label="跳到第 ${i + 1} 格">${i + 1}</button>`).join("");
+      `<button type="button" class="th-dot" data-dot="${i}" aria-label="跳到第 ${i + 1} 格" title="第 ${i + 1} 格：${p.act}">${i + 1}</button>`).join("");
     $$("[data-dot]", el.dots()).forEach(b => b.addEventListener("click", () => {
       state.ended = false; el.end().hidden = true; goTo(+b.dataset.dot, true);
     }));
@@ -290,14 +368,27 @@ window.GeoComic = (function () {
 
   /* 点亮某一格：重放入场动画 */
   function highlight(i) {
+    renderPageFor(i);
     const cells = $$(".cm-cell", el.grid());
-    cells.forEach((cell, k) => {
-      cell.classList.toggle("is-current", k === i);
-      cell.classList.toggle("is-read", k < i);
+    let activeCell = null;
+    cells.forEach(cell => {
+      const g = +cell.dataset.cell;
+      cell.classList.toggle("is-current", g === i);
+      cell.classList.toggle("is-read", g < i);
+      if (g === i) activeCell = cell;
     });
     $$("[data-dot]", el.dots()).forEach((b, k) => b.classList.toggle("on", k === i));
     el.cur().textContent = String(i + 1);
-    if (cells[i]) cells[i].scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (activeCell) {
+      const screen = $("#thScreen");
+      if (screen) {
+        /* 只滚动 .th-screen 内部，避免带动整页 */
+        const sr = screen.getBoundingClientRect(), cr = activeCell.getBoundingClientRect();
+        if (cr.top < sr.top + 8 || cr.bottom > sr.bottom - 8) {
+          screen.scrollTo({ top: screen.scrollTop + (cr.top - sr.top) - (sr.height - cr.height) / 2, behavior: "smooth" });
+        }
+      }
+    }
   }
 
   function resetAnim(cell) {
@@ -315,7 +406,7 @@ window.GeoComic = (function () {
     if (!state.playing || state.ended) return;
     const dur = durOf(state.id, state.idx, state.panels[state.idx]);
     state.elapsed = now - state.start;
-    const cell = $$(".cm-cell", el.grid())[state.idx];
+    const cell = currentCell();
     applyDialogue(cell, state.elapsed, state.panels[state.idx], state.id, state.idx);
     el.progress().style.width = Math.min(100, (state.elapsed / dur) * 100) + "%";
     if (state.elapsed >= dur) {
@@ -376,8 +467,8 @@ window.GeoComic = (function () {
     el.progress().style.width = "0%";
     el.end().hidden = true;
     state.ended = false;
-    const cell = $$(".cm-cell", el.grid())[state.idx];
     highlight(state.idx);
+    const cell = currentCell();
     resetAnim(cell);
     if (state.reduced) applyDialogue(cell, 1e9, state.panels[state.idx], state.id, state.idx);
     else applyDialogue(cell, 0, state.panels[state.idx], state.id, state.idx);
@@ -410,7 +501,7 @@ window.GeoComic = (function () {
     if (state.reduced) {
       pause();
       el.progress().style.width = "0%";
-      const cell = $$(".cm-cell", el.grid())[state.idx];
+      const cell = currentCell();
       applyDialogue(cell, 1e9, state.panels[state.idx], state.id, state.idx);
     } else play();
   }
@@ -428,6 +519,28 @@ window.GeoComic = (function () {
 
   function init(hooks = {}) {
     state.hooks = hooks;
+    /* 事件委托：分页重绘格子后依然生效 */
+    el.grid().addEventListener("click", e => {
+      const cell = e.target.closest(".cm-cell");
+      if (!cell) return;
+      state.ended = false; el.end().hidden = true;
+      goTo(+cell.dataset.cell, true);
+    });
+    el.grid().addEventListener("keydown", e => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const cell = e.target.closest(".cm-cell");
+      if (!cell) return;
+      e.preventDefault(); cell.click();
+    });
+    if (el.acts()) el.acts().addEventListener("click", e => {
+      const b = e.target.closest("[data-actpage]");
+      if (!b || !state.actRanges.length) return;
+      const a = state.actRanges[+b.dataset.actpage];
+      if (!a) return;
+      state.ended = false; el.end().hidden = true;
+      goTo(a.start, true);
+      play();
+    });
     el.exit().addEventListener("click", () => hooks.onClose && hooks.onClose());
     el.prev().addEventListener("click", () => goTo(state.idx - 1, true));
     el.next().addEventListener("click", () => {
