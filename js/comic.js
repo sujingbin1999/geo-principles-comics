@@ -331,11 +331,20 @@ window.GeoComic = (function () {
     const body = el.tlBarBody();
     const p = PRINCIPLES.find(x => x.id === id);
     if (!body || !p) return;
-    body.innerHTML = `<ol class="th-tlbar-list">${(p.story || []).map(it => `
+    body.innerHTML = `<ol class="th-tlbar-list">${(p.story || []).map(it => {
+      const pe = (window.PEOPLE && window.PEOPLE[it.who]) || {};
+      const face = pe.img
+        ? `<img src="${pe.img}" alt="" loading="lazy">`
+        : `<span class="th-tlb-seal">${pe.seal || ""}</span>`;
+      return `
       <li>
         <span class="th-tlbar-year">${it.year}</span>
-        <div><strong>${it.title}</strong><p>${it.text}</p></div>
-      </li>`).join("")}</ol>`;
+        <div class="th-tlb-row">
+          <span class="th-tlb-face">${face}</span>
+          <div><strong>${pe.name ? pe.name + " · " : ""}${it.title}</strong><p>${it.text}</p></div>
+        </div>
+      </li>`;
+    }).join("")}</ol>`;
   }
 
   /* 剧终卡：地理学家风采 + 发现时间线 */
@@ -360,8 +369,13 @@ window.GeoComic = (function () {
       const story = (p && p.story) || [];
       tl.innerHTML = `
         <div class="th-tl-head">发现时间线 · ${story.length} 个节点</div>
-        <ol class="th-tl-list">${story.map(it => `
-          <li><span class="th-tl-year">${it.year}</span><span class="th-tl-title">${it.title}</span></li>`).join("")}</ol>`;
+        <ol class="th-tl-list">${story.map(it => {
+          const pe = (window.PEOPLE && window.PEOPLE[it.who]) || {};
+          const face = pe.img
+            ? `<img src="${pe.img}" alt="" loading="lazy">`
+            : `<span class="th-tl-seal">${pe.seal || ""}</span>`;
+          return `<li><span class="th-tl-face">${face}</span><span class="th-tl-year">${it.year}</span><span class="th-tl-title">${it.title}</span></li>`;
+        }).join("")}</ol>`;
     }
   }
 

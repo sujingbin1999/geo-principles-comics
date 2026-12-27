@@ -191,16 +191,59 @@
   }
 
   /* ---------- 详情 ---------- */
-  function timelineHTML(story) {
-    return `<ol class="timeline">${story.map(s => `
-      <li>
+  function fmtSec(sec) {
+    const s = Math.max(1, Math.round(sec || 0));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+
+  /* 发现时间线：节点点击展开 · 提出者头像 · 专属配音 · 选中高光 */
+  function timelineHTML(story, pid) {
+    const P = window.PEOPLE || {};
+    const SV = window.STORY_VOICE || {};
+    const dur = SV.__dur || {};
+    const items = story.map((s, i) => {
+      const pe = P[s.who] || {};
+      const name = pe.name || "";
+      const seal = pe.seal || name.slice(0, 1);
+      const sealCls = "tl-seal len" + seal.length + (/^[A-Za-z]+$/.test(seal) ? " en" : "");
+      const face = pe.img
+        ? `<img src="${pe.img}" alt="${name} 肖像（复古铜版画艺术再现）" loading="lazy" decoding="async">`
+        : `<span class="${sealCls}">${seal}</span>`;
+      const d = dur[pid + "/" + i];
+      return `
+      <li class="tl-node" data-i="${i}" data-who="${s.who || ""}">
         <div class="tl-year">${s.year}</div>
         <div class="tl-rail"><span class="tl-dot"></span></div>
-        <div class="tl-content">
-          <h4>${s.title}</h4>
-          <p>${s.text}</p>
+        <div class="tl-card">
+          <button class="tl-head" type="button" aria-expanded="false" aria-controls="tlBody-${pid}-${i}">
+            <span class="tl-face${pe.img ? " has-img" : ""}">${face}</span>
+            <span class="tl-main">
+              <span class="tl-name">${name}${pe.en ? `<i>${pe.en}</i>` : ""}</span>
+              <span class="tl-title">${s.title}</span>
+            </span>
+            <span class="tl-act" aria-hidden="true"></span>
+          </button>
+          <div class="tl-body" id="tlBody-${pid}-${i}">
+            <p class="tl-say">${s.text}</p>
+            <div class="tl-meta">
+              <span class="tl-tag">${name}${pe.years ? " · " + pe.years : ""}</span>
+              ${d ? `<span class="tl-dur">${fmtSec(d)}</span>` : ""}
+            </div>
+          </div>
         </div>
-      </li>`).join("")}</ol>`;
+      </li>`;
+    }).join("");
+    return `
+      <div class="tl-wrap" data-tl>
+        <div class="tl-bar">
+          <button class="tl-all" type="button" data-tl-all>
+            <span class="tl-all-ico" aria-hidden="true"></span>
+            <span class="tl-all-t">按时间顺序听一遍</span>
+          </button>
+          <span class="tl-tip">点任意节点：展开 · 高亮 · 听他自己讲</span>
+        </div>
+        <ol class="timeline">${items}</ol>
+      </div>`;
   }
 
   function evolveHTML(steps, color) {
@@ -228,7 +271,112 @@
     return `<ul class="meaning-list">${items.map(t => `<li>${t}</li>`).join("")}</ul>`;
   }
 
+  /* ---------- 时间线交互：点击展开 / 高光 / 配音 ---------- */
+  let tlAudio = null;
+  let tlState = { pid: null, idx: -1, all: false };
+
+  function stopTimeline() {
+    if (tlAudio) { try { tlAudio.pause(); } catch (e) { /* ignore */ } }
+    tlState = { pid: null, idx: -1, all: false };
+  }
+
+  function setupTimeline(p) {
+    const wrap = $("[data-tl]", detailBody);
+    if (!wrap) return;
+    const nodes = $$(".tl-node", wrap);
+    if (!nodes.length) return;
+    const allBtn = $("[data-tl-all]", wrap);
+
+    if (!tlAudio) { tlAudio = new Audio(); tlAudio.preload = "auto"; }
+    const audio = tlAudio;
+    tlState = { pid: p.id, idx: -1, all: false };
+
+    const headOf = i => $(".tl-head", nodes[i]);
+    const allT = allBtn ? $(".tl-all-t", allBtn) : null;
+
+    function setAllBtn() {
+      if (!allBtn) return;
+      allBtn.classList.toggle("is-on", tlState.all);
+      if (allT) allT.textContent = tlState.all ? "正在按时间顺序讲述…" : "按时间顺序听一遍";
+    }
+
+    function activate(i, scroll) {
+      nodes.forEach((n, k) => {
+        const on = k === i;
+        n.classList.toggle("is-active", on);
+        if (on) n.classList.add("is-seen");
+        else {
+          n.classList.remove("is-open", "is-playing");
+          headOf(k).setAttribute("aria-expanded", "false");
+        }
+      });
+      if (i >= 0) {
+        nodes[i].classList.add("is-open");
+        headOf(i).setAttribute("aria-expanded", "true");
+      }
+      tlState.idx = i;
+      if (i >= 0 && scroll) {
+        const r = nodes[i].getBoundingClientRect();
+        const dr = detail.getBoundingClientRect();
+        if (r.top < dr.top + 110 || r.bottom > dr.bottom - 90) {
+          nodes[i].scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+    }
+
+    function play(i, scroll = true) {
+      const url = window.STORY_VOICE && STORY_VOICE[p.id + "/" + i];
+      activate(i, scroll);
+      nodes.forEach(n => n.classList.remove("is-playing"));
+      if (!url) return;
+      try {
+        audio.pause();
+        audio.src = url;
+        try { audio.currentTime = 0; } catch (e) { /* ignore */ }
+        nodes[i].classList.add("is-playing");
+        const pr = audio.play();
+        if (pr && typeof pr.catch === "function") pr.catch(() => nodes[i].classList.remove("is-playing"));
+      } catch (e) { /* ignore */ }
+    }
+
+    audio.onended = () => {
+      nodes.forEach(n => n.classList.remove("is-playing"));
+      if (tlState.all && tlState.idx >= 0 && tlState.idx < nodes.length - 1) {
+        play(tlState.idx + 1);
+      } else if (tlState.all) {
+        tlState.all = false; setAllBtn();
+      }
+    };
+
+    nodes.forEach((n, i) => {
+      $(".tl-head", n).addEventListener("click", () => {
+        if (tlState.idx === i && !audio.paused) {
+          audio.pause();
+          n.classList.remove("is-playing");
+          tlState.all = false; setAllBtn();
+          return;
+        }
+        tlState.all = false; setAllBtn();
+        play(i);
+      });
+    });
+
+    if (allBtn) {
+      allBtn.addEventListener("click", () => {
+        if (tlState.all) {
+          audio.pause();
+          nodes.forEach(n => n.classList.remove("is-playing"));
+          tlState.all = false; setAllBtn();
+          return;
+        }
+        tlState.all = true; setAllBtn();
+        play(0);
+      });
+    }
+  }
+
   function renderDetail(p) {
+    stopTimeline();
     const sp = SPHERE_MAP[p.sphereKey] || SPHERES[0];
     const idx = PRINCIPLES.findIndex(x => x.id === p.id);
     const prev = PRINCIPLES[idx - 1];
@@ -276,7 +424,7 @@
             <span class="ch-tag">STORY · ${p.story.length} 个节点</span>
           </div>
           ${scholarCard(p)}
-          ${timelineHTML(p.story)}
+          ${timelineHTML(p.story, p.id)}
         </section>
 
         <section class="chapter" id="ch-evolution">
@@ -347,6 +495,7 @@
     $("#prevBtn").dataset.go = prev ? prev.id : "";
     $("#nextBtn").dataset.go = next ? next.id : "";
 
+    setupTimeline(p);
     setupTocObserver();
     updateDetailProgress();
   }
@@ -403,6 +552,7 @@
 
   function closeDetail(fromPop = false) {
     if (currentId === null) return;
+    stopTimeline();
     currentId = null;
     detail.hidden = true;
     document.body.classList.remove("detail-open");

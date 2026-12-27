@@ -304,7 +304,7 @@
         act: "谁把热量拦住了", bg: "lab", narr: "1859 年 · 丁达尔：氮气、氧气几乎不吸收热量",
         art: () => R(196, 120, 46, 84, "#cfe6ea", { stroke: C.ink, sw: 2.2, rx: 4 }) + R(258, 120, 46, 84, "#cfe6ea", { stroke: C.ink, sw: 2.2, rx: 4 }) + T(219, 116, "水汽+CO₂", { size: 11, fill: C.ink2 }) + T(281, 116, "干燥空气", { size: 11, fill: C.ink2 }) + P("M204 136 h30 M204 150 h30 M204 164 h30 M204 178 h30", { stroke: C.acc, sw: 3, op: .8 }) + P("M266 136 h30 M266 150 h30 M266 164 h30 M266 178 h30", { stroke: C.gold, sw: 3, op: .9 }),
         cast: [["tyndall", 104, 272, "point", "talk"], ["xm", 372, 272, "stand", "wow"]],
-        say: [["tyndall", "水汽和二氧化碳，把热量吃得干干净净。"], ["xm", "保温，就靠这一小撮气体？"]]
+        say: [["tyndall", "水汽和二氧化碳，能把热量牢牢抓住。"], ["xm", "保温，就靠这一小撮气体？"]]
       },
       {
         act: "那它怎么越来越厚", bg: "hill", narr: "1958 年 · 夏威夷 · 冒纳罗亚",
