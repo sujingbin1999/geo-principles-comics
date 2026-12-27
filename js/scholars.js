@@ -4,7 +4,7 @@
    ============================================================ */
 window.SCHOLARS = {
   coriolis: {
-    name: "雅克·傅科", en: "Léon Foucault", years: "1819 — 1868",
+    name: "莱昂·傅科", en: "Léon Foucault", years: "1819 — 1868",
     img: "assets/portraits/coriolis.webp",
     note: "1851 年在巴黎先贤祠用 67 米摆锤，第一次让「地球在自转」被肉眼看见。",
     tag: "傅科摆 · 地球自转"
